@@ -9,6 +9,7 @@ standard `database/sql` interface.
 ## Contents
 
 - [Quick start](#quick-start)
+- [Cloning the repository](#cloning-the-repository)
 - [Choosing a backend (Thrift vs SEA/kernel)](#choosing-a-backend-thrift-vs-seakernel)
 - [Building](#building)
 - [Connecting](#connecting)
@@ -45,6 +46,44 @@ defer rows.Close()
 
 See [`doc.go`](./doc.go) for full package documentation or the Databricks documentation
 for the [SQL Driver for Go](https://docs.databricks.com/dev-tools/go-sql-driver.html).
+
+> **Using the driver in your own project?** You never clone this repository — you
+> add it with `go get github.com/databricks/databricks-sql-go` and `go build`.
+> `go get` fetches per-version module archives, not git history, and for a
+> default Thrift build it pulls **no** kernel binaries at all. The guidance below
+> is only for people who `git clone` this repo directly (contributors / CI).
+
+## Cloning the repository
+
+This repo commits a small number of **prebuilt kernel binaries** (per-platform
+`libdatabricks_sql_kernel.a`, ~62 MB each) so that the SEA/kernel backend works
+straight from `go get` with **no build step** (see
+[SEA/kernel](#seakernel--cgo--a-linked-rust-static-library)). Committed binaries
+cannot be delta-compressed by git, so a *full* clone accumulates their whole
+history over releases.
+
+**If you clone this repo directly, use a partial clone** so you download only the
+binary versions you actually check out, not the entire history:
+
+```bash
+git clone --filter=blob:none https://github.com/databricks/databricks-sql-go
+```
+
+`--filter=blob:none` fetches commits and trees immediately and pulls file blobs
+lazily, only when a checkout needs them. This keeps `.git` small and — unlike a
+naive `git clone` — it does **not** grow with the number of releases (only your
+current checkout's blobs are fetched). GitHub serves this by default. To also
+avoid materializing other platforms' archives in your working tree, add
+`--sparse` and select the paths you need:
+
+```bash
+git clone --filter=blob:none --sparse https://github.com/databricks/databricks-sql-go
+cd databricks-sql-go
+git sparse-checkout set --no-cone '/*' '!/internal/backend/kernel/kernellib' \
+    'internal/backend/kernel/kernellib/darwin_arm64'   # keep only your platform
+```
+
+CI checkouts in this repo use `--filter=blob:none` for the same reason.
 
 ## Choosing a backend (Thrift vs SEA/kernel)
 

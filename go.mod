@@ -52,3 +52,12 @@ require (
 	github.com/rs/zerolog v1.28.0
 	golang.org/x/sys v0.45.0 // indirect
 )
+
+// Nested per-platform kernel library modules. Each carries one platform's
+// prebuilt kernel static archive + its cgo link directive, so a build downloads
+// only the archive for the platform it targets (and nothing at all for a
+// pure-Go Thrift build). The replace pins them to the in-tree directories; when
+// published, the require versions are what a `go get` consumer resolves.
+require github.com/databricks/databricks-sql-go/internal/backend/kernel/kernellib/darwin_arm64 v0.0.0
+
+replace github.com/databricks/databricks-sql-go/internal/backend/kernel/kernellib/darwin_arm64 => ./internal/backend/kernel/kernellib/darwin_arm64
