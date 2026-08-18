@@ -56,11 +56,15 @@ for the [SQL Driver for Go](https://docs.databricks.com/dev-tools/go-sql-driver.
 ## Cloning the repository
 
 This repo commits a small number of **prebuilt kernel binaries** (per-platform
-`libdatabricks_sql_kernel.a`, ~62 MB each) so that the SEA/kernel backend works
-straight from `go get` with **no build step** (see
-[SEA/kernel](#seakernel--cgo--a-linked-rust-static-library)). Committed binaries
-cannot be delta-compressed by git, so a *full* clone accumulates their whole
-history over releases.
+`libdatabricks_sql_kernel.a`, ~62 MB each, each in its own nested module under
+`internal/backend/kernel/kernellib/<platform>`) so that the SEA/kernel backend
+works straight from `go get` with **no build step** (see
+[SEA/kernel](#seakernel--cgo--a-linked-rust-static-library); for how these are
+versioned and published, see [docs/RELEASING.md](./docs/RELEASING.md)). A
+consumer's `go get` pulls only the target platform's archive at the
+driver-pinned version — never all platforms. Committed binaries cannot be
+delta-compressed by git, so a *full* clone accumulates their whole history over
+releases.
 
 **If you clone this repo directly, use a partial clone** so you download only the
 binary versions you actually check out, not the entire history:

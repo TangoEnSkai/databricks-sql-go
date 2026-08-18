@@ -54,10 +54,22 @@ require (
 )
 
 // Nested per-platform kernel library modules. Each carries one platform's
-// prebuilt kernel static archive + its cgo link directive, so a build downloads
-// only the archive for the platform it targets (and nothing at all for a
-// pure-Go Thrift build). The replace pins them to the in-tree directories; when
-// published, the require versions are what a `go get` consumer resolves.
-require github.com/databricks/databricks-sql-go/internal/backend/kernel/kernellib/darwin_arm64 v0.0.0
+// prebuilt kernel static archive + its cgo link directive; a build downloads
+// only the archive for the platform it targets (build-tag gated), and a pure-Go
+// Thrift build downloads none of them.
+//
+// The `require` versions are REAL published versions, released via path-prefixed
+// tags (e.g. `internal/backend/kernel/kernellib/darwin_arm64/v1.2.3`) and bumped
+// in lockstep with each driver release — see docs/RELEASING.md. A consumer's
+// `go get github.com/databricks/databricks-sql-go@v1.2.3` therefore transitively
+// pins the matching per-platform kernel archive, and upgrading the driver is what
+// moves the kernel version.
+//
+// The `replace` directives point each module at its in-tree source so THIS repo
+// builds against the committed archive during development. Per the Go module
+// spec, a `replace` in a dependency's go.mod is IGNORED by consumers — it only
+// applies when this repo is the main module — so it is safe to ship: it never
+// affects a downstream `go get`, which always resolves the published version.
+require github.com/databricks/databricks-sql-go/internal/backend/kernel/kernellib/darwin_arm64 v0.0.1
 
 replace github.com/databricks/databricks-sql-go/internal/backend/kernel/kernellib/darwin_arm64 => ./internal/backend/kernel/kernellib/darwin_arm64
