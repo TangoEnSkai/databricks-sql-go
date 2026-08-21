@@ -76,6 +76,15 @@ type Config struct {
 	// DecimalAsFloat scans top-level DECIMAL columns to a lossy float64 instead of
 	// the exact string (from WithKernelDecimalAsFloat). Kernel still sends Decimal128.
 	DecimalAsFloat bool
+
+	// Telemetry carries the kernel-owned telemetry collection settings. The Go
+	// wrapper telemetry interceptor is disabled on the kernel path; these fields
+	// are the configuration the kernel must use for its own telemetry runtime.
+	Telemetry *TelemetryConfig
+
+	// DriverSystemConfiguration is the driver/runtime identity stamped onto
+	// kernel-owned telemetry. Nil lets the kernel use its built-in defaults.
+	DriverSystemConfiguration *DriverSystemConfiguration
 }
 
 // RetryConfig is the driver's HTTP retry policy forwarded to the kernel: the
@@ -92,4 +101,31 @@ type RetryConfig struct {
 	// OverallTimeout is the cumulative retry budget; zero => keep the kernel
 	// default (900s). Mirrors the pyo3/napi retry_overall_timeout knob.
 	OverallTimeout time.Duration
+}
+
+// TelemetryConfig is the kernel telemetry subset exposed by the Go driver. It
+// mirrors the Python kernel kwargs from databricks-sql-python#925:
+// telemetry_enabled follows the user-supplied enableTelemetry value, defaulting
+// to true when unset; telemetry_batch_size is forwarded only when explicitly set.
+type TelemetryConfig struct {
+	Enabled   bool
+	BatchSize int
+}
+
+// DriverSystemConfiguration mirrors the kernel's DriverSystemConfiguration
+// fields without importing the Go telemetry package into this lower-level
+// backend package.
+type DriverSystemConfiguration struct {
+	DriverVersion   string
+	RuntimeName     string
+	RuntimeVersion  string
+	RuntimeVendor   string
+	OSName          string
+	OSVersion       string
+	OSArch          string
+	DriverName      string
+	ClientAppName   string
+	LocaleName      string
+	CharSetEncoding string
+	ProcessName     string
 }

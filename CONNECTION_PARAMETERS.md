@@ -118,19 +118,21 @@ variables.
 
 ## Telemetry
 
-Telemetry applies to **both** backends. When `enableTelemetry` is left unset (the
-default), a server-side feature flag decides whether telemetry is active; setting it
-explicitly overrides the flag. (Exception: on the kernel backend with OAuth **U2M**,
-telemetry is skipped entirely to avoid a second interactive browser flow at connect.)
+Go wrapper telemetry applies to the default Thrift backend. When `enableTelemetry` is
+left unset (the default), a server-side feature flag decides whether wrapper telemetry is
+active; setting it explicitly overrides the flag. On the kernel backend, the Go wrapper
+skips its telemetry interceptor so it does not duplicate kernel-owned telemetry for the
+same connection and statements, and forwards the kernel-owned telemetry knobs into the
+kernel config.
 
 | DSN parameter | Thrift | Kernel | Default | Notes |
 |---|:---:|:---:|---|---|
-| `enableTelemetry` | ✅ | ✅ | unset (server flag decides) | Force telemetry on/off, overriding the server feature flag. |
-| `telemetry_batch_size` | ✅ | ✅ | `200` | Events per batch. |
-| `telemetry_flush_interval` | ✅ | ✅ | `30s` | Flush interval. |
+| `enableTelemetry` | ✅ | ✅ | unset (server flag decides wrapper telemetry; kernel telemetry defaults on) | Force Go wrapper telemetry on/off on the Thrift path, overriding the server feature flag. On the kernel path, forwarded to kernel-owned telemetry; unset forwards enabled. |
+| `telemetry_batch_size` | ✅ | ✅ | `200` wrapper default; kernel default when unset | Events per batch. Forwarded to the kernel only when explicitly set. |
+| `telemetry_flush_interval` | ✅ | ⚠️ | `30s` | Flush interval for Go wrapper telemetry. Parsed but not forwarded on the kernel path because the kernel owns its flush policy. |
 | `telemetry_retry_count` | ⚠️ | ⚠️ | — | **Deprecated and ignored** (retries are owned by the HTTP client + circuit breaker); logs a one-time warning. |
 | `telemetry_retry_delay` | ⚠️ | ⚠️ | — | **Deprecated and ignored** (see above). |
 
-The kernel path additionally emits a connection-config telemetry event at connect (mode,
-auth mechanism/flow, proxy, arrow, query tags, metric-view); the Thrift path's telemetry
-is unchanged. See [`telemetry/DESIGN.md`](./telemetry/DESIGN.md).
+The Go wrapper telemetry interceptor is skipped on the kernel path so it does not
+duplicate kernel-owned telemetry for the same connection and statements. See
+[`telemetry/DESIGN.md`](./telemetry/DESIGN.md).
